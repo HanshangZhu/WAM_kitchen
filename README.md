@@ -1,6 +1,7 @@
 # WAM kitchen
 
-The continuation of [microwave-from-human-video](https://github.com/HanshangZhu/microwave-from-human-video).
+The continuation of [microwave-from-human-video](https://github.com/HanshangZhu/microwave-from-human-video), my entry
+to Humanoid's robot-learning internship challenge (October 2026).
 
 The aim was to train a world model's video head on human egocentric video and to use the digital twin only to test it.
 **That has not been done yet.** So far, what works is the conventional route: a pretrained world-action model
@@ -122,6 +123,32 @@ Gaussian noise (`train_va.py --action-noisy-cond-p 0.5`).
 | earlier best: slower demonstrations, a wrist camera, pot-grasp retry demos, no noise, 20000 steps (111 h), queried every 8 steps | 14/24 | 29/48 | 43/72 (60 %, 48-70) |
 
 Before these: zero-shot 0/21; the first post-trained models 0-1 of 8.
+
+**Over training.**
+
+![closed-loop success and validation losses over training](wam/media/training_curves.png)
+
+*Left: closed-loop success of the model above over training, and of the same data and settings without the
+action-history noise. The blue and grey points are starts 0..7 (8 episodes each, used to pick checkpoints); the red
+points are the 72 held-out starts. Points up to 14000 steps with the noise were run on the DGX Spark, all others on the
+RTX 5090. From 14000 the run continues with AdamW restarted and the lr falling. Right: validation losses of the same
+model.*
+
+- **The validation losses do not predict the closed loop.** From 8000 to 20000 steps the robot video loss rises
+  (0.066 -> 0.079) and the action loss falls only from 0.0012 to 0.0009. Over the same steps success goes from 4/8 to
+  8/8 on starts 0..7, and from 55/72 (12000) to 71/72 (20000) on the held-out starts.
+- **Single 8-start points are noisy** (6/8 at 12000, 5/8 at 14000). The comparisons above use the 72 starts.
+
+![start 10: mid-training vs final model, seen and imagined](wam/media/mid_vs_final_start10.gif)
+
+*Start 10, the same run at 12000 steps (mid-training) and at 20000 (final). Each column shows the camera above the
+model's imagination, at 2× speed, for the first 44 s.*
+- *At 12000 steps the arm misses the pot. At about 21 s the imagined frames show the pot inside the oven while the
+  camera shows it still on the counter; the imagination then falls back to what the camera sees. The episode runs out
+  at 76 s without the pot ever being grasped.*
+- *At 20000 steps the imagined and seen frames agree, and the task is done at 28 s.*
+- *Start 10 is one of the 17 held-out starts that the 12000-step model fails and the final model solves; 1 goes the
+  other way.*
 
 ![start 25: no noise vs action-history noise](wam/media/noise_vs_no_noise_start25.gif)
 
